@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<title>猫狗大作战 - 试玩版</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:repeating-linear-gradient(90deg,transparent,transparent 28px,rgba(255,200,180,0.06) 28px,rgba(255,200,180,0.06) 30px),repeating-linear-gradient(0deg,transparent,transparent 28px,rgba(200,220,180,0.04) 28px,rgba(200,220,180,0.04) 30px),radial-gradient(ellipse at 50% 0%,rgba(255,255,255,0.5) 0%,transparent 60%),radial-gradient(ellipse at 50% 100%,rgba(255,232,214,0.3) 0%,transparent 50%),linear-gradient(180deg,#FFF8F0 0%,#FFE8D6 100%);min-height:100vh;min-height:100dvh;display:flex;justify-content:center;align-items:center;margin:0;padding:12px;font-family:-apple-system,'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none}
+.wrap{background:rgba(255,255,255,0.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:28px;padding:min(24px,4.5vw)min(16px,3.5vw)min(22px,4vw);max-width:560px;width:100%;margin:auto;box-shadow:0 12px 40px rgba(255,180,160,0.25);border:1px solid rgba(255,200,180,0.15);position:relative}
+.wrap.cross-level{max-width:680px}
+.screen{display:none;flex-direction:column}.screen.active{display:flex}
+.btn-primary{background:#FF8A80;border:none;color:#FFF;font-weight:700;font-size:clamp(14px,3.5vw,16px);padding:clamp(10px,2.5vw,12px)clamp(20px,5vw,28px);border-radius:20px;cursor:pointer;transition:all .15s}
+.btn-primary:active{transform:scale(.95);opacity:.85}
+.btn-small{font-size:clamp(11px,2.5vw,12px);padding:clamp(5px,1.2vw,7px)clamp(12px,3vw,14px);border-radius:16px}
+.btn-ghost{background:transparent;border:none;color:#5D4037;font-size:clamp(20px,4vw,24px);cursor:pointer;padding:4px}
+/* 主页面 */
+#home{align-items:center;justify-content:center;text-align:center;padding:max(30px,5vw)max(12px,2vw);min-height:55vh}
+#home .logo{font-size:clamp(64px,18vw,80px);margin-bottom:6px}
+#home h1{color:#5D4037;font-size:clamp(32px,9vw,40px);font-weight:800;margin-bottom:4px}
+#home .sub{color:rgba(93,64,55,0.45);font-size:clamp(14px,3.5vw,16px);margin-bottom:max(32px,6vw)}
+#home .menu{display:flex;flex-direction:column;gap:clamp(12px,2.5vw,16px);align-items:center}
+#home .menu-btn{background:rgba(255,248,240,0.9);border:1.5px solid rgba(255,200,180,0.25);border-radius:18px;padding:clamp(12px,3vw,16px)clamp(32px,8vw,48px);font-size:clamp(16px,4vw,18px);color:#5D4037;font-weight:600;cursor:pointer;transition:all .15s;width:100%;max-width:280px;display:flex;align-items:center;justify-content:center;gap:8px}
+#home .menu-btn:active{transform:scale(.96);background:rgba(255,138,128,0.08)}
+#home .menu-btn .icon{font-size:clamp(20px,5vw,24px)}
+#home .footer{color:rgba(93,64,55,0.25);font-size:clamp(10px,2.2vw,11px);margin-top:max(32px,6vw)}
+/* 场景选择 - 横向滑动 */
+#scene{padding:max(10px,2vw)0;overflow:hidden}
+#scene .s-header{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:max(16px,3vw);padding:0 4px;flex-shrink:0}
+#scene .s-title{color:#5D4037;font-size:clamp(20px,5vw,24px);font-weight:700}
+.scene-scroll{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;gap:clamp(16px,4vw,24px);padding:clamp(20px,4vw,30px)clamp(40px,10vw,60px);scrollbar-width:none;-ms-overflow-style:none;flex-shrink:0}
+.scene-scroll::-webkit-scrollbar{display:none}
+.scene-card{flex:0 0 75%;scroll-snap-align:center;background:rgba(255,248,240,0.9);border:2px solid rgba(255,200,180,0.2);border-radius:24px;padding:clamp(24px,5vw,32px);text-align:center;cursor:pointer;transition:all .35s cubic-bezier(.4,0,.2,1);transform:scale(.88);opacity:.6}
+.scene-card.active{transform:scale(1);opacity:1;border-color:#FF8A80;box-shadow:0 8px 30px rgba(255,138,128,0.2)}
+.scene-card .sc-icon{font-size:clamp(48px,12vw,64px);margin-bottom:8px}
+.scene-card .sc-name{font-size:clamp(20px,5vw,24px);font-weight:700;color:#5D4037;margin-bottom:4px}
+.scene-card .sc-desc{font-size:clamp(12px,2.8vw,13px);color:rgba(93,64,55,0.4);margin-bottom:8px}
+.scene-card .sc-count{display:inline-block;font-size:clamp(11px,2.5vw,12px);color:#FF8A80;background:rgba(255,138,128,0.08);padding:3px 14px;border-radius:12px;font-weight:500}
+.scene-indicator{display:flex;justify-content:center;gap:8px;padding:max(8px,1.5vw)0;flex-shrink:0}
+.scene-dot{width:8px;height:8px;border-radius:50%;background:rgba(93,64,55,0.15);transition:all .3s}
+.scene-dot.active{width:24px;border-radius:4px;background:#FF8A80}
+/* 关卡列表 */
+#levels{align-items:center;padding:max(10px,2vw)0}
+#levels .l-header{display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:max(24px,5vw);padding:0 4px}
+#levels .l-header-left{display:flex;align-items:center;gap:8px}
+#levels .l-title{color:#5D4037;font-size:clamp(20px,5vw,24px);font-weight:700}
+.l-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,3vw,18px);width:100%;padding:0 4px}
+.lv-card{background:rgba(255,248,240,0.8);border:2px solid rgba(255,200,180,0.2);border-radius:18px;padding:clamp(14px,3vw,20px);text-align:center;cursor:pointer;transition:all .15s}
+.lv-card:active{transform:scale(.95)}
+.lv-card .lv-num{font-size:clamp(28px,7vw,36px);font-weight:800;color:#FF8A80;margin-bottom:2px}
+.lv-card .lv-board{font-size:clamp(10px,2.2vw,11px);color:rgba(93,64,55,0.35);margin-bottom:2px}
+.lv-card .lv-label{font-size:clamp(10px,2.3vw,11px);color:rgba(93,64,55,0.5)}
+.l-skip{font-size:clamp(10px,2.3vw,11px);color:rgba(93,64,55,0.4);cursor:pointer;padding:4px 8px;border-radius:8px;border:1px solid rgba(255,200,180,0.2);transition:all .15s}
+.l-skip.on{color:#FF8A80;border-color:#FF8A80;background:rgba(255,138,128,0.06)}
+.lv-card.locked{opacity:.4;cursor:not-allowed}
+.lv-card.locked .lv-num{color:rgba(93,64,55,0.25)}
+.lv-card.unlocked{border-color:rgba(255,138,128,0.3)}
+/* 游戏 */
+#game{gap:0}
+.g-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:max(8px,1.5vw);padding:0 2px}
+.g-header .gh-left{display:flex;align-items:center;gap:6px}
+.g-header .gh-title{color:#5D4037;font-size:clamp(15px,3.8vw,18px);font-weight:700}
+.g-header .gh-right{display:flex;align-items:center;gap:8px}
+.flip-count{background:rgba(255,138,128,0.1);padding:3px clamp(8px,2vw,14px);border-radius:20px;color:#5D4037;font-size:clamp(12px,2.8vw,14px);font-weight:500;white-space:nowrap}
+.flip-count .num{color:#FF8A80;font-weight:700}
+.goal-bar{display:flex;flex-wrap:wrap;gap:clamp(4px,1vw,8px);justify-content:center;margin-bottom:max(8px,1.5vw);padding:max(8px,1.5vw)max(10px,2vw);background:rgba(255,248,240,0.8);border-radius:14px;border:1px solid rgba(255,200,180,0.25)}
+.goal-item{display:flex;align-items:center;gap:4px;font-size:clamp(12px,3vw,14px);color:#5D4037;padding:2px clamp(6px,1.5vw,10px);border-radius:10px;background:rgba(255,255,255,0.6)}
+.goal-item .icon{font-size:clamp(18px,4.5vw,24px)}.goal-item .count{font-weight:600}
+.goal-item .count .got{color:#FF8A80}.goal-item .count .need{color:rgba(93,64,55,0.35)}
+.goal-item.done{background:rgba(255,138,128,0.1);border:1px solid rgba(255,138,128,0.2)}
+.goal-item.done .count .need{color:#FF8A80;text-decoration:line-through}
+/* 提示横幅 */
+.tut-area{position:absolute;top:0;left:0;right:0;z-index:30;pointer-events:none}
+.tut-banner{display:none;border-radius:0 0 18px 18px;border:2px solid rgba(255,138,128,0.3);border-top:none;overflow:hidden;animation:bannerSlide .3s ease;pointer-events:auto;box-shadow:0 6px 24px rgba(255,138,128,0.2)}
+.tut-banner.show{display:block}
+.tut-inner{background:rgba(255,255,255,0.98);padding:clamp(16px,3.5vw,22px)clamp(18px,4vw,24px);display:flex;align-items:center;gap:14px}
+.tut-icon{font-size:clamp(32px,7vw,42px);flex-shrink:0}
+.tut-text{flex:1;font-size:clamp(15px,3.5vw,17px);color:#5D4037;line-height:1.6;font-weight:700}
+.tut-btn{flex-shrink:0;background:#FF8A80;border:none;color:#FFF;font-weight:700;font-size:clamp(13px,3vw,14px);padding:10px 22px;border-radius:16px;cursor:pointer;white-space:nowrap}
+.tut-btn:active{transform:scale(.95)}
+@keyframes bannerSlide{from{transform:translateY(-8px);opacity:0}to{transform:translateY(0);opacity:1}}
+/* 棋盘 */
+.bw{position:relative;width:100%;display:flex;justify-content:center}
+.board{display:grid;gap:clamp(5px,1.2vw,8px);position:relative;z-index:1;grid-auto-rows:1fr}
+.board.square{aspect-ratio:1;width:100%}
+.board.cross{width:100%}
+.wo{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:visible}
+@keyframes rr{0%{transform:scale(.5);opacity:.6}50%{opacity:.3}100%{transform:scale(2.5);opacity:0}}
+.rr{position:absolute;width:30%;height:30%;margin-left:-15%;margin-top:-15%;border-radius:50%;border:2.5px solid rgba(255,138,128,0.5);animation:rr .8s ease-out forwards}
+.card{border-radius:14px;cursor:pointer;position:relative;transform-style:preserve-3d;transition:transform .3s cubic-bezier(.4,0,.2,1);background:transparent;aspect-ratio:1}
+.card:active .card-back{transform:scale(.95)}
+.card.flipped:active .card-back{transform:none}
+.card-inner{position:absolute;inset:0;border-radius:14px;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;font-size:clamp(24px,6vw,38px);will-change:transform}
+.card-back{background:#FFD9B3;border:2px solid rgba(255,200,180,0.3);box-shadow:0 3px 10px rgba(255,200,180,0.2);z-index:2}
+.card-back::after{content:'🐾';color:rgba(255,138,128,0.3);font-size:clamp(14px,3.5vw,20px)}
+.card-front{background:#FFF;border:2px solid rgba(255,200,180,0.2);box-shadow:0 2px 8px rgba(255,200,180,0.1);transform:rotateY(180deg);z-index:1}
+.card.flipped{transform:rotateY(180deg)}
+.card.pending .card-front{border-color:#FF8A80;box-shadow:0 0 12px rgba(255,138,128,0.2)}.card.pending .card-back{display:none}
+.card.matched .card-front{border-color:#FF8A80;background:rgba(255,248,240,0.9);box-shadow:0 0 16px rgba(255,138,128,0.2)}.card.matched .card-back{display:none}
+.card.matched .card-front::after{content:'✓';position:absolute;top:-1px;right:4px;font-size:clamp(10px,2.5vw,14px);color:#FF8A80;font-weight:700}.card.matched{pointer-events:none}
+.card.used .card-front{border-color:rgba(200,200,200,0.3);background:#F5F5F5;box-shadow:none}.card.used .card-back{display:none}.card.used.flipped{pointer-events:none}
+.card.hidden{visibility:hidden;pointer-events:none}
+@keyframes rg{0%{box-shadow:0 0 0 0 rgba(255,138,128,0);border-color:rgba(255,200,180,0.2)}20%{box-shadow:0 0 16px 4px rgba(255,138,128,0.2);border-color:#FF8A80}80%{box-shadow:0 0 16px 4px rgba(255,138,128,0.2);border-color:#FF8A80}100%{box-shadow:0 0 0 0 rgba(255,138,128,0);border-color:rgba(255,200,180,0.2)}}
+.card.revealed .card-front{animation:rg 1.4s ease-out forwards}
+@keyframes sh{0%,100%{transform:rotateY(180deg)translateX(0)}25%{transform:rotateY(180deg)translateX(-3px)}75%{transform:rotateY(180deg)translateX(3px)}}
+.card.shake{animation:sh .3s ease}
+@keyframes mg{0%{transform:rotateY(180deg)scale(1);box-shadow:0 0 0 0 rgba(100,255,150,0)}30%{transform:rotateY(180deg)scale(1.08);box-shadow:0 0 25px 10px rgba(100,255,150,0.4)}70%{transform:rotateY(180deg)scale(1.08);box-shadow:0 0 25px 10px rgba(100,255,150,0.4)}100%{transform:rotateY(180deg)scale(1);box-shadow:0 0 0 0 rgba(100,255,150,0)}}
+.card.mg{animation:mg .6s ease}
+@keyframes bf{0%{opacity:1;transform:translateY(0)scale(1)}100%{opacity:0;transform:translateY(-30px)scale(.8)}}
+.sb{position:absolute;top:-20px;left:50%;transform:translateX(-50%);z-index:10;pointer-events:none;font-size:clamp(12px,3vw,16px);background:rgba(255,255,255,0.95);border-radius:10px;padding:2px 8px;border:1px solid rgba(255,200,180,0.3);white-space:nowrap;animation:bf .8s ease forwards;color:#5D4037;font-weight:600}
+@keyframes starFlash{0%,100%{box-shadow:0 0 0 0 rgba(255,215,0,0)}50%{box-shadow:0 0 25px 12px rgba(255,215,0,0.5)}}
+.card.sf{animation:starFlash .6s ease}
+.info-bar{display:flex;justify-content:space-between;align-items:center;margin-top:max(10px,2vw);padding:0 2px}
+.hint-text{color:rgba(93,64,55,0.5);font-size:clamp(11px,2.5vw,13px);line-height:1.5}
+.hint-text .hl{color:#FF8A80}
+.overlay{display:none;position:fixed;inset:0;background:rgba(255,248,240,0.85);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);justify-content:center;align-items:center;z-index:100;animation:fi .3s ease;padding:env(safe-area-inset-top)env(safe-area-inset-right)env(safe-area-inset-bottom)env(safe-area-inset-left)}
+.overlay.show{display:flex}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+@keyframes su{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal{background:#FFF;border-radius:24px;padding:clamp(28px,6vw,36px)clamp(24px,5vw,28px)clamp(24px,5vw,28px);text-align:center;max-width:320px;width:85%;border:1px solid rgba(255,200,180,0.2);animation:su .4s ease;box-shadow:0 12px 40px rgba(255,180,160,0.3)}
+.modal .mi{font-size:clamp(48px,14vw,64px);margin-bottom:8px}
+.modal h2{color:#5D4037;font-size:clamp(20px,5vw,24px);margin-bottom:6px}
+.modal p{color:rgba(93,64,55,0.6);font-size:clamp(13px,3.5vw,14px);margin-bottom:max(16px,3vw);line-height:1.6}
+.modal .btn-primary{width:100%;padding:clamp(12px,3vw,14px);font-size:clamp(14px,3.5vw,16px)}
+.modal .br{display:flex;gap:10px;margin-top:10px}.modal .br .btn-primary{flex:1}
+/* 卡牌大全 */
+#collection{padding:max(10px,2vw)0}
+#collection .c-header{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:max(20px,4vw);padding:0 4px}
+#collection .c-title{color:#5D4037;font-size:clamp(20px,5vw,24px);font-weight:700}
+.c-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(12px,3vw,16px);width:100%;padding:0 4px}
+.c-card{background:rgba(255,248,240,0.8);border:2px solid rgba(255,200,180,0.2);border-radius:18px;padding:clamp(14px,3vw,18px);text-align:center;transition:all .15s}
+.c-card .cc-icon{font-size:clamp(32px,7vw,40px);margin-bottom:4px}
+.c-card .cc-name{font-size:clamp(13px,3vw,15px);font-weight:700;color:#5D4037;margin-bottom:2px}
+.c-card .cc-desc{font-size:clamp(10px,2.3vw,11px);color:rgba(93,64,55,0.4);line-height:1.5}
+.c-card.locked{opacity:.4;filter:grayscale(1)}
+/* 玩法介绍 */
+#guide{padding:max(10px,2vw)0;overflow-y:auto;max-height:75vh}
+#guide .g-header{display:flex;align-items:center;gap:8px;width:100%;margin-bottom:max(20px,4vw);padding:0 4px}
+#guide .g-title{color:#5D4037;font-size:clamp(20px,5vw,24px);font-weight:700}
+.g-section{margin-bottom:max(20px,4vw);padding:0 4px}
+.g-section h3{font-size:clamp(16px,4vw,18px);color:#5D4037;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.g-section p,.g-section li{font-size:clamp(13px,3vw,14px);color:rgba(93,64,55,0.7);line-height:1.7;margin-bottom:4px}
+.g-section ul{padding-left:20px}
+.g-card-row{display:flex;flex-wrap:wrap;gap:clamp(8px,2vw,12px);margin-top:8px}
+.g-card-item{display:flex;align-items:center;gap:6px;background:rgba(255,248,240,0.8);border:1px solid rgba(255,200,180,0.2);border-radius:12px;padding:6px 12px;font-size:clamp(12px,2.8vw,13px);color:#5D4037}
+.g-card-item .gi{font-size:clamp(18px,4vw,24px)}
+@media(max-width:359px){body{padding:6px}.wrap{padding:12px 8px 14px;border-radius:18px}.board{gap:3px}.card-inner{font-size:18px}.card{border-radius:10px}.card-inner{border-radius:10px}.board.cross{width:100%}.scene-card{flex:0 0 85%}}
+@media(min-width:600px){body{padding:24px}.wrap{padding:32px 28px 28px;border-radius:32px}.board{gap:10px}.card-inner{font-size:44px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <!-- 主页面 -->
+  <div class="screen active" id="home">
+    <div class="logo">🐱</div>
+    <h1>猫狗大作战</h1>
+    <div class="sub">帮助走丢的小动物回家 🐾</div>
+    <div class="menu">
+      <button class="menu-btn" onclick="showScene()"><span class="icon">🎮</span> 进入游戏</button>
+      <button class="menu-btn" onclick="showGuide()"><span class="icon">📖</span> 玩法介绍</button>
+      <button class="menu-btn" onclick="showCollection()"><span class="icon">🃏</span> 卡牌大全</button>
+    </div>
+    <div class="footer">试玩版 · 后院&amp;街道 · 独立游戏制作大赛</div>
+  </div>
+  <!-- 场景选择 -->
+  <div class="screen" id="scene">
+    <div class="s-header"><span class="s-title">🏡 选择场景</span><button class="btn-primary btn-small" onclick="ss('home')">← 返回</button></div>
+    <div class="scene-scroll" id="sceneScroll"></div>
+    <div class="scene-indicator" id="sceneDots"></div>
+  </div>
+  <!-- 关卡列表 -->
+  <div class="screen" id="levels">
+    <div class="l-header">
+      <div class="l-header-left"><button class="btn-ghost" onclick="ss('scene')">‹</button><span class="l-title" id="llTitle">🏙️ 街道</span></div>
+      <span class="l-skip" id="skipBtn" onclick="toggleSkip()">🔓 跳关</span>
+    </div>
+    <div class="l-grid" id="lGrid"></div>
+  </div>
+  <!-- 游戏 -->
+  <div class="screen" id="game">
+    <div class="g-header">
+      <div class="gh-left"><button class="btn-ghost" onclick="backToLevels()">‹</button><span class="gh-title" id="gameTitle">🏙️ 街道</span></div>
+      <div class="gh-right"><span class="flip-count">❤️ <span class="num" id="fl">25</span></span></div>
+    </div>
+    <div class="goal-bar" id="gb"><div class="goal-item" data-r="orangeCat"><span class="icon">🐈</span><span class="count"><span class="got" id="g-orangeCat">0</span>/<span class="need">1</span></span></div><div class="goal-item" data-r="tabbyCat"><span class="icon">🐱</span><span class="count"><span class="got" id="g-tabbyCat">0</span>/<span class="need">1</span></span></div><div class="goal-item" data-r="shibaDog"><span class="icon">🐶</span><span class="count"><span class="got" id="g-shibaDog">0</span>/<span class="need">1</span></span></div></div>
+    <div class="tut-area"><div class="tut-banner" id="tb"><div class="tut-inner"><span class="tut-icon" id="ti">🦴</span><span class="tut-text" id="tt">说明</span><button class="tut-btn" onclick="ct()">我知道了</button></div></div></div>
+    <div class="bw"><div class="board" id="board"></div><div class="wo" id="wo"></div></div>
+    <div class="info-bar"><div class="hint-text" id="hint">🐾 翻开卡片，帮小动物们回家吧！</div></div>
+  </div>
+  <!-- 卡牌大全 -->
+  <div class="screen" id="collection">
+    <div class="c-header"><button class="btn-ghost" onclick="ss('home')">‹</button><span class="c-title">🃏 卡牌大全</span></div>
+    <div class="c-grid" id="cGrid"></div>
+  </div>
+  <!-- 玩法介绍 -->
+  <div class="screen" id="guide">
+    <div class="g-header"><button class="btn-ghost" onclick="ss('home')">‹</button><span class="g-title">📖 玩法介绍</span></div>
+    <div class="g-section">
+      <h3>🎯 目标</h3>
+      <p>翻开卡片，找到两只相同的小动物配对，帮助它们回家。每关需要收集指定数量的小动物才能过关。</p>
+    </div>
+    <div class="g-section">
+      <h3>🐾 基本操作</h3>
+      <p>点击卡片将其翻开，每次最多翻开两张。如果两张卡片图案相同，配对成功，小动物回家！如果不同，卡片会自动翻回。</p>
+    </div>
+    <div class="g-section">
+      <h3>🃏 卡牌类型</h3>
+      <div class="g-card-row"><div class="g-card-item"><span class="gi">🐈🐱🐶</span> 小动物卡</div><div class="g-card-item"><span class="gi">🐾</span> 爪印卡</div><div class="g-card-item"><span class="gi">🦴</span> 骨头卡</div><div class="g-card-item"><span class="gi">👻</span> 鬼魂卡</div><div class="g-card-item"><span class="gi">⭐</span> 星星卡</div></div>
+      <ul>
+        <li><b>🐈🐱🐶 小动物卡</b>：配对成功送回家，收集到指定数量过关</li>
+        <li><b>🐾 爪印卡</b>：翻开后照亮周围4张牌的位置</li>
+        <li><b>🦴 骨头卡</b>：翻开后暴露一张未匹配的小动物位置</li>
+        <li><b>👻 鬼魂卡</b>：扣2次救援次数，小心！</li>
+        <li><b>⭐ 星星卡</b>：奖励2次救援次数</li>
+      </ul>
+    </div>
+    <div class="g-section">
+      <h3>❤️ 救援次数</h3>
+      <p>每次翻牌消耗1次救援次数。次数耗尽则关卡失败。通过星星卡可以增加救援次数。</p>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="wo2"><div class="modal"><div class="mi">🎉</div><h2 id="wt">过关！</h2><p id="ws">太棒了！</p><button class="btn-primary" id="wb" onclick="nl()">👉 下一关</button></div></div>
+<div class="overlay" id="lo2"><div class="modal"><div class="mi">😢</div><h2 style="color:#5D4037;">救援次数用完了</h2><p id="ls">再试一次吧！</p><div class="br"><button class="btn-primary" onclick="cl()">💪 再来</button><button class="btn-primary btn-outline" onclick="cls()">📋 选关</button></div></div></div>
+
+<script>
+// ======== 音频系统 ========
+// 音效使用 Web Audio API（合成音），BGM 使用 HTML5 Audio
+let audioCtx=null;
+function getCtx(){
+  if(!audioCtx){
+    const C=window.AudioContext||window.webkitAudioContext;
+    if(!C)return null;
+    audioCtx=new C();
+  }
+  if(audioCtx.state==='suspended')audioCtx.resume();
+  return audioCtx;
+}
+// 合成音效
+function playTone(freq, dur, type, vol){
+  vol=vol||0.25;
+  try{
+    const ctx=getCtx();if(!ctx)return;
+    const o=ctx.createOscillator();const g=ctx.createGain();
+    o.type=type||'sine';o.frequency.value=freq;
+    g.gain.setValueAtTime(vol,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+dur);
+    o.connect(g);g.connect(ctx.destination);o.start(0);o.stop(ctx.currentTime+dur);
+  }catch(e){}
+}
+function playBone(){playTone(880,0.25,'sine',0.3);}
+function playGhost(){playTone(180,0.5,'sawtooth',0.2);}
+function playStar(){setTimeout(()=>playTone(1320,0.15,'sine',0.25),0);setTimeout(()=>playTone(1760,0.15,'sine',0.25),100);}
+// HTML5 Audio 外部文件音效
+function playSFX(name){
+  try{const a=new Audio(name);a.volume=0.5;a.play().catch(()=>{});}catch(e){}
+}
+function playCat1(){playSFX('cat1.mp3');}
+function playCat2(){playSFX('cat2.mp3');}
+function playDog(){playSFX('dog.mp3');}
+// BGM
+let bgmAudio=null;
+function startBGM(){
+  try{
+    if(bgmAudio){bgmAudio.pause();bgmAudio=null;}
+    const a=new Audio('yard.mp3');a.volume=0.4;a.loop=true;
+    a.play().catch(()=>{});bgmAudio=a;
+  }catch(e){}
+}
+function stopBGM(){if(bgmAudio){bgmAudio.pause();bgmAudio=null;}}
+
+// ======== 场景与关卡数据 ========
+const SCENES=[
+  {id:'backyard',icon:'🌙',name:'后院',desc:'月光下的庭院，小动物们走丢了',emoji:'🌙'},
+  {id:'street',icon:'🏙️',name:'街道',desc:'繁华的街道，隐藏着走丢的宠物',emoji:'🏙️'},
+];
+const SCENE_LEVELS={
+  backyard:[
+    {boardSize:4,maxFlips:20,need:{orangeCat:1,tabbyCat:1,shibaDog:1},name:'后院·初探',desc:'4×4'},
+    {boardSize:5,maxFlips:20,need:{orangeCat:1,tabbyCat:1,shibaDog:1},name:'后院·探索',desc:'5×5'},
+    {boardSize:5,maxFlips:30,need:{orangeCat:2,tabbyCat:2,shibaDog:2},name:'后院·深处',desc:'5×5'},
+  ],
+  street:[
+    {boardSize:5,maxFlips:25,need:{orangeCat:1,tabbyCat:1,shibaDog:1},sc:{bone:2},name:'初探街道',desc:'5×5'},
+    {boardSize:5,maxFlips:35,need:{orangeCat:2,tabbyCat:2,shibaDog:2},sc:{bone:1,ghost:2},name:'街道深处',desc:'5×5'},
+    {boardSize:7,maxFlips:40,need:{orangeCat:2,tabbyCat:2,shibaDog:2},sc:{bone:1,ghost:2},name:'十字偏移',desc:'十字形'},
+    {boardSize:7,maxFlips:40,need:{orangeCat:2,tabbyCat:2,shibaDog:2},sc:{bone:1,ghost:1,star:1},name:'十字路口',desc:'十字形'},
+    {boardSize:7,maxFlips:45,need:{orangeCat:3,tabbyCat:3,shibaDog:3},sc:{bone:1,ghost:1,star:2},name:'十字纵深',desc:'十字形'},
+    {boardSize:7,maxFlips:45,need:{orangeCat:3,tabbyCat:3,shibaDog:3},sc:{bone:1,ghost:2,star:1},name:'十字尽头',desc:'十字形'},
+  ],
+};
+const RESOURCE_TYPES={orangeCat:{emoji:'🐈',label:'橘猫',total:4},tabbyCat:{emoji:'🐱',label:'狸花猫',total:4},shibaDog:{emoji:'🐶',label:'柴犬',total:4}};
+const SPECIAL_TYPES={bone:{emoji:'🦴',label:'骨头',desc:'暴露一张猫狗位置'},ghost:{emoji:'👻',label:'鬼魂',desc:'扣2次救援次数'},star:{emoji:'⭐',label:'星星',desc:'救援次数+2'}};
+const CARD_COLLECTION=[
+  {icon:'🐈',name:'橘猫',desc:'配对橘猫，送它回家',type:'resource'},
+  {icon:'🐱',name:'狸花猫',desc:'配对狸花猫，送它回家',type:'resource'},
+  {icon:'🐶',name:'柴犬',desc:'配对柴犬，送它回家',type:'resource'},
+  {icon:'🐾',name:'爪印',desc:'翻开后照亮周围4张牌',type:'info'},
+  {icon:'🦴',name:'骨头',desc:'暴露一张未匹配的小动物位置',type:'special'},
+  {icon:'👻',name:'鬼魂',desc:'扣2次救援次数',type:'special'},
+  {icon:'⭐',name:'星星',desc:'奖励2次救援次数',type:'special'},
+];
+let currentScene='backyard',currentLevel=0;
+let lUnlocked={backyard:[true,false,false],street:[true,false,false,false,false,false]};
+let skipMode=false;
+let tutShown={resource:false,info:false,bone:false,ghost:false,star:false};
+let cardEncountered=new Set();
+let st={cards:[],fl:0,col:{},flipped:[],lk:false,go:false,rt:null,ri:[],lc:null};
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function gn(idx,size){const r=Math.floor(idx/size),c=idx%size,n=[];if(r>0&&st.cards[idx-size]!==null)n.push(idx-size);if(r<size-1&&st.cards[idx+size]!==null)n.push(idx+size);if(c>0&&st.cards[idx-1]!==null)n.push(idx-1);if(c<size-1&&st.cards[idx+1]!==null)n.push(idx+1);return n;}
+function ss(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='home')stopBGM();}
+
+function getCrossCoords(offset){
+  const coords=[];for(let c=0;c<7;c++){coords.push([2,c]);coords.push([3,c]);coords.push([4,c]);}
+  const start=Math.max(0,3+offset);const end=Math.min(6,start+2);
+  for(let r of[0,1,5,6]){for(let c=start;c<=end;c++){coords.push([r,c]);}}
+  return coords;
+}
+const CROSS_OFFSETS={2:0,3:-1,4:-2,5:-3};
+
+// ======== 场景选择（横向滑动） ========
+function showScene(){
+  renderSceneScroll();ss('scene');
+  // 进入场景页面时启动BGM
+  startBGM();
+}
+function renderSceneScroll(){
+  const container=document.getElementById('sceneScroll');container.innerHTML='';
+  const dots=document.getElementById('sceneDots');dots.innerHTML='';
+  SCENES.forEach((s,i)=>{
+    const card=document.createElement('div');
+    card.className='scene-card'+(i===0?' active':'');
+    card.dataset.scene=s.id;
+    card.innerHTML=`<div class="sc-icon">${s.icon}</div><div class="sc-name">${s.name}</div><div class="sc-desc">${s.desc}</div><div class="sc-count">${SCENE_LEVELS[s.id].length}关</div>`;
+    card.addEventListener('click',()=>{selectScene(s.id,i);});
+    container.appendChild(card);
+    const dot=document.createElement('div');dot.className='scene-dot'+(i===0?' active':'');
+    dots.appendChild(dot);
+  });
+  // 滚动侦测切换
+  let scrollTimer=null;
+  container.addEventListener('scroll',()=>{
+    if(scrollTimer)clearTimeout(scrollTimer);
+    scrollTimer=setTimeout(()=>{
+      const cards=container.querySelectorAll('.scene-card');
+      let bestIdx=0,bestDist=Infinity;
+      const cx=container.scrollLeft+container.offsetWidth/2;
+      cards.forEach((c,i)=>{
+        const dist=Math.abs(c.offsetLeft+c.offsetWidth/2-cx);
+        if(dist<bestDist){bestDist=dist;bestIdx=i;}
+      });
+      cards.forEach((c,i)=>c.classList.toggle('active',i===bestIdx));
+      document.querySelectorAll('.scene-dot').forEach((d,i)=>d.classList.toggle('active',i===bestIdx));
+    },50);
+  });
+  // 鼠标拖拽滑动
+  let isDown=false,startX=0,scrollL=0;
+  container.addEventListener('mousedown',(e)=>{isDown=true;startX=e.pageX-container.offsetLeft;scrollL=container.scrollLeft;container.style.cursor='grabbing';});
+  container.addEventListener('mouseleave',()=>{isDown=false;container.style.cursor='grab';});
+  container.addEventListener('mouseup',()=>{isDown=false;container.style.cursor='grab';});
+  container.addEventListener('mousemove',(e)=>{if(!isDown)return;e.preventDefault();const x=e.pageX-container.offsetLeft;container.scrollLeft=scrollL-(x-startX)*1.5;});
+  container.style.cursor='grab';
+}
+function selectScene(id,idx){
+  currentScene=id;
+  showLevels();
+}
+
+// ======== 关卡列表 ========
+function toggleSkip(){skipMode=!skipMode;document.getElementById('skipBtn').classList.toggle('on',skipMode);document.getElementById('skipBtn').textContent=skipMode?'🔓 跳关 ON':'🔓 跳关';renderLevels();}
+function showLevels(){
+  renderLevels();ss('levels');
+  document.getElementById('gameTitle').textContent=SCENES.find(s=>s.id===currentScene).icon+' '+SCENES.find(s=>s.id===currentScene).name;
+}
+function renderLevels(){
+  const g=document.getElementById('lGrid');g.innerHTML='';
+  const lvls=SCENE_LEVELS[currentScene];
+  const unlocked=lUnlocked[currentScene];
+  document.getElementById('llTitle').textContent=(SCENES.find(s=>s.id===currentScene)||{}).icon+' '+(SCENES.find(s=>s.id===currentScene)||{}).name;
+  lvls.forEach((lv,i)=>{
+    const u=skipMode||unlocked[i];
+    const c=document.createElement('div');c.className='lv-card'+(u?' unlocked':' locked');
+    c.innerHTML=`<div class="lv-num">${u?i+1:'🔒'}</div><div class="lv-board">${lv.desc||''}</div><div class="lv-label">${lv.name}</div>`;
+    if(u)c.onclick=()=>startLevel(i);
+    g.appendChild(c);
+  });
+}
+function backToLevels(){renderLevels();ss('levels');}
+
+// ======== 游戏逻辑 ========
+function startLevel(idx){
+  currentLevel=idx;
+  ss('game');loadLevel(idx);
+  startBGM();
+}
+function loadLevel(li){
+  const lvls=SCENE_LEVELS[currentScene];
+  const cfg=lvls[li];st.lc=cfg;
+  const size=cfg.boardSize;const isCross=size===7;
+  document.getElementById('app').classList.toggle('cross-level',isCross);
+  let visibleCount=size*size;
+  let coords=null;
+  if(isCross){
+    const sceneIdx=SCENES.findIndex(s=>s.id===currentScene);
+    const lvlIdx=lvls.indexOf(cfg);
+    const off=CROSS_OFFSETS[li]||0;
+    coords=getCrossCoords(off);visibleCount=coords.length;
+  }
+  let deck=[];const need=cfg.need;
+  for(const[t,rt]of Object.entries(RESOURCE_TYPES)){const cnt=Math.max(rt.total,need[t]*2);for(let i=0;i<cnt;i++)deck.push({type:'resource',resource:t});}
+  const infoCnt=isCross?Math.max(2,Math.floor(visibleCount*0.2)-2):Math.max(2,Math.floor(size*size*0.2)-2);
+  for(let i=0;i<infoCnt;i++)deck.push({type:'info'});
+  if(cfg.sc){for(const[sp,cnt]of Object.entries(cfg.sc)){for(let i=0;i<cnt;i++)deck.push({type:'special',resource:sp});}}
+  while(deck.length<visibleCount)deck.push({type:'info'});
+  shuffle(deck);
+  const total=size*size;
+  const cards=new Array(total).fill(null);
+  let di=0;
+  for(let i=0;i<total;i++){
+    if(isCross){const r=Math.floor(i/size),c=i%size;if(coords.some(([cr,cc])=>cr===r&&cc===c)){cards[i]={...deck[di++],index:i,flipped:false,matched:false,used:false};}}else{cards[i]={...deck[di++],index:i,flipped:false,matched:false,used:false};}
+  }
+  st.cards=cards;
+  st.fl=cfg.maxFlips;const col={};for(const t of Object.keys(RESOURCE_TYPES))col[t]=0;
+  st.col=col;st.flipped=[];st.lk=false;st.go=false;st.ri=[];
+  if(st.rt){clearTimeout(st.rt);st.rt=null;}
+  document.getElementById('tb').classList.remove('show');
+  for(const[t,rt]of Object.entries(RESOURCE_TYPES)){document.querySelector(`.goal-item[data-r="${t}"] .need`).textContent=cfg.need[t]||1;}
+  ui();renderBoard(size,isCross,li,coords);
+  document.getElementById('wo').innerHTML='';
+  document.getElementById('hint').innerHTML='🐾 翻开卡片，帮小动物们回家吧！';
+}
+function renderBoard(size,isCross,li,coords){
+  const b=document.getElementById('board');
+  b.innerHTML='';b.className='board'+(isCross?' cross':' square');
+  if(isCross){b.style.gridTemplateColumns='repeat(7,1fr)';}else{b.style.gridTemplateColumns=`repeat(${size},1fr)`;}
+  const total=size*size;
+  for(let i=0;i<total;i++){
+    const c=st.cards[i];
+    if(c===null){const e=document.createElement('div');e.className='card hidden';b.appendChild(e);continue;}
+    const e=document.createElement('div');e.className='card';e.dataset.index=i;
+    if(c.matched){e.classList.add('flipped','matched');b.appendChild(e);continue;}
+    if(c.used){e.classList.add('flipped','used');b.appendChild(e);continue;}
+    const f=document.createElement('div');f.className='card-inner card-front';
+    if(c.type==='resource')f.textContent=RESOURCE_TYPES[c.resource].emoji;
+    else if(c.type==='info')f.textContent='🐾';
+    else if(c.type==='special')f.textContent=SPECIAL_TYPES[c.resource]?.emoji||'❓';
+    e.appendChild(f);
+    const d=document.createElement('div');d.className='card-inner card-back';e.appendChild(d);
+    e.addEventListener('click',()=>oc(i));e.addEventListener('touchend',(e2)=>{e2.preventDefault();oc(i);},{passive:false});
+    b.appendChild(e);
+  }
+}
+function ge(idx){return document.querySelector(`.card[data-index="${idx}"]`);}
+
+function oc(idx){
+  if(st.lk||st.go)return;const card=st.cards[idx];
+  if(!card||card.matched||card.used||st.flipped.includes(idx)||st.fl<=0)return;
+  // 记录遇到的卡牌类型（用于卡牌大全）
+  if(card.type==='resource')cardEncountered.add(card.resource);
+  else if(card.type==='info')cardEncountered.add('info');
+  else if(card.type==='special')cardEncountered.add(card.resource);
+  // 首次遇到特殊卡提示
+  if(card.type==='special'&&!tutShown[card.resource]){
+    tutShown[card.resource]=true;
+    const msgs={bone:'🦴 骨头牌会暴露一张未匹配的小动物位置！',ghost:'👻 鬼魂牌会消耗2次救援次数，小心！',star:'⭐ 星星牌会奖励你2次救援次数！'};
+    showTut(SPECIAL_TYPES[card.resource].emoji,msgs[card.resource]);
+  }
+  if(card.type==='resource'&&!tutShown.resource){tutShown.resource=true;showTut('🐱🐶','找到两只相同的小动物，配对成功就能送它们回家！');}
+  if(card.type==='info'&&!tutShown.info){tutShown.info=true;showTut('🐾','爪印会照亮周围的4张牌，帮你找到藏起来的小动物！');}
+  if(st.flipped.length===0){st.fl--;st.flipped.push(idx);fc(idx,true);ui();if(navigator.vibrate)navigator.vibrate(10);
+    if(card.type==='resource'){const msg=card.resource==='shibaDog'?'汪~！':'喵~！';sb(idx,msg);if(card.resource==='orangeCat')playCat1();else if(card.resource==='tabbyCat')playCat2();else if(card.resource==='shibaDog')playDog();}
+    if(card.type==='info'){hif(idx);}else if(card.type==='special'){hsf(idx);}else{if(st.fl<=0){fc(idx,false);st.flipped=[];st.lk=true;setTimeout(()=>{st.lk=false;cw();},300);return;}const el=ge(idx);if(el)el.classList.add('pending');document.getElementById('hint').innerHTML=`🐱 翻到了${RESOURCE_TYPES[card.resource].emoji}，再翻一张配对！`;}return;}
+  if(st.flipped.length===1){const fi=st.flipped[0],fc2=st.cards[fi];st.fl--;st.flipped.push(idx);fc(idx,true);ui();
+    if(card.type==='resource'){if(card.resource==='orangeCat')playCat1();else if(card.resource==='tabbyCat')playCat2();else if(card.resource==='shibaDog')playDog();}
+    if(card.type==='info'){st.lk=true;hif(idx);}else if(card.type==='special'){hsf(idx);}else if(card.type==='resource'&&card.resource===fc2.resource){hm(fi,idx);}else{if(card.type==='resource')hmm(fi,idx);}}
+}
+function fc(idx,v){const el=ge(idx);if(!el)return;el.classList.toggle('flipped',v);el.classList.toggle('pending',false);st.cards[idx].flipped=v;}
+function sb(idx,msg){const el=ge(idx);if(!el)return;const b=document.createElement('div');b.className='sb';b.textContent=msg;el.appendChild(b);setTimeout(()=>b.remove(),800);}
+function showTut(icon,text){document.getElementById('ti').textContent=icon;document.getElementById('tt').textContent=text;document.getElementById('tb').classList.add('show');}
+function ct(){document.getElementById('tb').classList.remove('show');}
+
+function hif(idx){
+  st.lk=true;st.cards[idx].used=true;const el=ge(idx);if(el)el.classList.add('used');
+  const size=st.lc.boardSize,neighbors=gn(idx,size);
+  const rv=neighbors.filter(ni=>!st.cards[ni].matched&&!st.cards[ni].used);
+  const ov=document.getElementById('wo');ov.innerHTML='';const br=ov.getBoundingClientRect();
+  rv.forEach(ni=>{const ce=ge(ni);if(!ce)return;const cr=ce.getBoundingClientRect();const cx=((cr.left-br.left+cr.width/2)/br.width*100).toFixed(1),cy=((cr.top-br.top+cr.height/2)/br.height*100).toFixed(1);for(let i=0;i<2;i++){const r=document.createElement('div');r.className='rr';r.style.left=cx+'%';r.style.top=cy+'%';if(i===1)r.style.animationDelay='0.1s';ov.appendChild(r);}});
+  rv.forEach(ni=>{const nel=ge(ni);if(nel){nel.classList.add('flipped','revealed');st.cards[ni].flipped=true;st.ri.push(ni);}});
+  document.getElementById('hint').innerHTML=`🐾 爪印照亮了<span class="hl">${rv.length}</span>张牌！`;
+  st.rt=setTimeout(()=>{rv.forEach(ni=>{const nel=ge(ni);if(nel){nel.classList.remove('flipped','revealed');st.cards[ni].flipped=false;}});st.ri=[];if(st.flipped.length>0&&st.flipped[0]!==idx){const fi=st.flipped[0];fc(fi,false);const e1=ge(fi);if(e1)e1.classList.remove('pending');}st.flipped=[];st.lk=false;document.getElementById('hint').innerHTML='🐾 翻开卡片，帮小动物们回家吧！';cw();},1500);
+}
+
+function hsf(idx){
+  st.lk=true;const card=st.cards[idx];const sp=card.resource;card.used=true;
+  const el=ge(idx);if(el)el.classList.add('used');
+  const st2=SPECIAL_TYPES[sp];
+  if(sp==='bone'){
+    playBone();
+    const avail=[];st.cards.forEach((c,i)=>{if(c&&!c.matched&&!c.used&&c.type==='resource'&&i!==idx)avail.push(i);});
+    if(avail.length>0){const pick=avail[Math.floor(Math.random()*avail.length)];rt([pick]);document.getElementById('hint').innerHTML=`${st2.emoji}${st2.label}！发现一只小动物！`;}
+    else document.getElementById('hint').innerHTML='😅 没有未找到的小动物了';
+  }else if(sp==='ghost'){
+    playGhost();
+    st.fl=Math.max(0,st.fl-2);ui();
+    if(el)el.classList.add('sf');
+    document.getElementById('hint').innerHTML=`${st2.emoji}${st2.label}！扣了2次救援次数！`;
+  }else if(sp==='star'){
+    playStar();
+    st.fl+=2;ui();if(el)el.classList.add('sf');
+    document.getElementById('hint').innerHTML=`${st2.emoji}${st2.label}！救援次数+2！`;
+  }
+  setTimeout(()=>{if(st.flipped.length>0&&st.flipped[0]!==idx){const fi=st.flipped[0];fc(fi,false);const e1=ge(fi);if(e1)e1.classList.remove('pending');}st.flipped=[];st.lk=false;document.getElementById('hint').innerHTML='🐾 翻开卡片，帮小动物们回家吧！';cw();},sp==='ghost'?600:800);
+}
+function rt(indices){
+  st.lk=true;const ov=document.getElementById('wo');ov.innerHTML='';const br=ov.getBoundingClientRect();
+  indices.forEach(idx=>{const ce=ge(idx);if(!ce)return;const cr=ce.getBoundingClientRect();const cx=((cr.left-br.left+cr.width/2)/br.width*100).toFixed(1),cy=((cr.top-br.top+cr.height/2)/br.height*100).toFixed(1);for(let i=0;i<2;i++){const r=document.createElement('div');r.className='rr';r.style.left=cx+'%';r.style.top=cy+'%';if(i===1)r.style.animationDelay='0.1s';ov.appendChild(r);}});
+  indices.forEach(idx=>{const el=ge(idx);if(el){el.classList.add('flipped','revealed');st.cards[idx].flipped=true;st.ri.push(idx);}});
+  setTimeout(()=>{indices.forEach(idx=>{const el=ge(idx);if(el){el.classList.remove('flipped','revealed');st.cards[idx].flipped=false;}});st.ri=[];st.lk=false;document.getElementById('hint').innerHTML='🐾 翻开卡片，帮小动物们回家吧！';cw();},1500);
+}
+function hm(i1,i2){
+  st.lk=true;const r=st.cards[i1].resource;st.cards[i1].matched=true;st.cards[i2].matched=true;st.col[r]++;ui();
+  const e1=ge(i1),e2=ge(i2);if(e1){e1.classList.remove('pending');e1.classList.add('matched','mg');}if(e2)e2.classList.add('matched','mg');
+  document.getElementById('hint').innerHTML=`🎉 找到啦！🐾 ${RESOURCE_TYPES[r].emoji}${st.col[r]}/${st.lc.need[r]}`;
+  if(navigator.vibrate)navigator.vibrate([20,50,20]);st.flipped=[];st.lk=false;cw();
+}
+function hmm(i1,i2){
+  st.lk=true;const e1=ge(i1),e2=ge(i2);if(e1)e1.classList.add('shake');if(e2)e2.classList.add('shake');
+  document.getElementById('hint').innerHTML='😅 再找找看…';
+  setTimeout(()=>{fc(i1,false);fc(i2,false);if(e1)e1.classList.remove('shake','pending');if(e2)e2.classList.remove('shake');st.flipped=[];st.lk=false;document.getElementById('hint').innerHTML='🐾 翻开卡片，帮小动物们回家吧！';cw();},500);
+}
+function cw(){
+  if(st.go)return;let all=true;const need=st.lc.need;
+  for(const[t,c]of Object.entries(RESOURCE_TYPES)){if(st.col[t]<(need[t]||0)){all=false;break;}}
+  if(all){st.go=true;
+    const lvls=SCENE_LEVELS[currentScene];
+    if(currentLevel+1<lUnlocked[currentScene].length)lUnlocked[currentScene][currentLevel+1]=true;
+    const last=currentLevel>=lvls.length-1;
+    setTimeout(()=>{
+      if(last){document.getElementById('wt').textContent='🎉 全部完成！';document.getElementById('ws').textContent='当前场景全部完成！';document.getElementById('wb').textContent='🏡 返回场景';}
+      else{document.getElementById('wt').textContent='过关！';document.getElementById('ws').textContent=`剩余${st.fl}次救援机会`;document.getElementById('wb').textContent='👉 下一关';}
+      document.getElementById('wo2').classList.add('show');
+    },400);return;}
+  if(st.fl<=0){st.go=true;const list=Object.entries(RESOURCE_TYPES).map(([t,c])=>`${c.emoji}${st.col[t]}/${need[t]||0}`).join('·');document.getElementById('ls').textContent=`收集：${list}`;document.getElementById('lo2').classList.add('show');}
+}
+function ui(){document.getElementById('fl').textContent=st.fl;const need=st.lc.need;for(const[type,cfg]of Object.entries(RESOURCE_TYPES)){document.getElementById(`g-${type}`).textContent=st.col[type];const item=document.querySelector(`.goal-item[data-r="${type}"]`);if(item)item.classList.toggle('done',st.col[type]>=(need[type]||0));}}
+function nl(){
+  document.getElementById('wo2').classList.remove('show');
+  const lvls=SCENE_LEVELS[currentScene];
+  if(currentLevel>=lvls.length-1){ss('scene');return;}
+  currentLevel++;if(currentLevel<lUnlocked[currentScene].length)lUnlocked[currentScene][currentLevel]=true;loadLevel(currentLevel);
+}
+function cl(){document.getElementById('lo2').classList.remove('show');loadLevel(currentLevel);}
+function cls(){document.getElementById('lo2').classList.remove('show');ss('levels');}
+
+// ======== 卡牌大全 ========
+function showCollection(){
+  const g=document.getElementById('cGrid');g.innerHTML='';
+  const keyMap={orangeCat:'🐈',tabbyCat:'🐱',shibaDog:'🐶',info:'🐾',bone:'🦴',ghost:'👻',star:'⭐'};
+  CARD_COLLECTION.forEach(c=>{
+    const key=Object.entries(keyMap).find(([k,v])=>v===c.icon)?.[0]||'';
+    const encountered=cardEncountered.has(key);
+    const e=document.createElement('div');e.className='c-card'+(encountered?'':' locked');
+    e.innerHTML=`<div class="cc-icon">${c.icon}</div><div class="cc-name">${c.name}</div><div class="cc-desc">${encountered?c.desc:'❓ 尚未遇到'}</div>`;
+    g.appendChild(e);
+  });
+  ss('collection');
+}
+// ======== 玩法介绍 ========
+function showGuide(){ss('guide');}
+</script>
+</body>
+</html>
