@@ -225,11 +225,15 @@ body{background:repeating-linear-gradient(90deg,transparent,transparent 28px,rgb
 
 <script>
 // ======== 音频系统 ========
-// 全部音频走 Web Audio API：BGM 循环 + 音效。音频异步解码，解码完成即自动播放，不丢音
+// 全部音频走 Web Audio API：BGM 循环 + 音效。页面加载即预解码，BGM 单实例防重叠
 let audioCtx=null;
-const audioCache={}; // 已解码的 AudioBuffer
-const audioReady={}; // 解码 Promise（防止重复请求）
+const audioCache={};
+const audioReady={};
 const AUDIO_SRC={yard:'yard.mp3',cat1:'cat1.mp3',cat2:'cat2.mp3',dog:'dog.mp3'};
+let bgmNode=null;
+let bgmStarting=false;
+let bgmStopped=false;
+
 function getCtx(){
   if(!audioCtx){
     const C=window.AudioContext||window.webkitAudioContext;
@@ -239,7 +243,6 @@ function getCtx(){
   if(audioCtx.state==='suspended')audioCtx.resume();
   return audioCtx;
 }
-// 获取（或异步解码）音频缓冲，返回 Promise
 function getAudio(key){
   if(audioCache[key])return Promise.resolve(audioCache[key]);
   if(audioReady[key])return audioReady[key];
@@ -252,11 +255,11 @@ function getAudio(key){
   }).catch(()=>{delete audioReady[key];return null;});
   return audioReady[key];
 }
-// 进入游戏时预热解码所有音频
 function preloadAudio(){
   Object.keys(AUDIO_SRC).forEach(k=>getAudio(k));
 }
-// 播放音效（缓冲就绪后自动播放，未就绪时等解码完成再播）
+// 页面加载后立即预解码（不等用户点击）
+preloadAudio();
 function playBuf(key,vol){
   vol=vol||0.5;
   const ctx=getCtx();if(!ctx)return;
@@ -288,22 +291,29 @@ function playStar(){setTimeout(()=>playTone(1320,0.15,'sine',0.25),0);setTimeout
 function playCat1(){playBuf('cat1');}
 function playCat2(){playBuf('cat2');}
 function playDog(){playBuf('dog');}
-// BGM 循环（缓冲就绪即播放，单实例不叠加）
-let bgmNode=null;
+// BGM 循环（单实例不叠加，防并发）
 function startBGM(){
   const ctx=getCtx();if(!ctx)return;
-  if(bgmNode){try{bgmNode.stop()}catch(e){}bgmNode=null;}
+  if(bgmStarting)return;
+  bgmStarting=true;
+  bgmStopped=false;
+  if(bgmNode){try{bgmNode.stop()}catch(e){}}bgmNode=null;
   getAudio('yard').then(buf=>{
-    if(!buf||!audioCtx)return;
+    bgmStarting=false;
+    if(bgmStopped||!buf||!audioCtx)return;
     try{
       const s=ctx.createBufferSource();s.buffer=buf;s.loop=true;
       const g=ctx.createGain();g.gain.value=0.4;
       s.connect(g);g.connect(ctx.destination);s.start(0);
       bgmNode=s;
     }catch(e){}
-  });
+  }).catch(()=>{bgmStarting=false;});
 }
-function stopBGM(){if(bgmNode){try{bgmNode.stop()}catch(e){}}bgmNode=null;}
+function stopBGM(){
+  bgmStopped=true;
+  bgmStarting=false;
+  if(bgmNode){try{bgmNode.stop()}catch(e){}}bgmNode=null;
+}
 
 // ======== 场景与关卡数据 ========
 const SCENES=[
