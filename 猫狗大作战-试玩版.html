@@ -225,8 +225,10 @@ body{background:repeating-linear-gradient(90deg,transparent,transparent 28px,rgb
 
 <script>
 // ======== 音频系统 ========
-// 音效使用 Web Audio API（合成音），BGM 使用 HTML5 Audio
+// 全部音频走 Web Audio API：BGM 循环 + 音效，统一上下文互不干扰、一次性解码减少卡顿
 let audioCtx=null;
+const audioCache={}; // 缓存解码后的 AudioBuffer
+const AUDIO_SRC={yard:'yard.mp3',cat1:'cat1.mp3',cat2:'cat2.mp3',dog:'dog.mp3'};
 function getCtx(){
   if(!audioCtx){
     const C=window.AudioContext||window.webkitAudioContext;
@@ -236,7 +238,29 @@ function getCtx(){
   if(audioCtx.state==='suspended')audioCtx.resume();
   return audioCtx;
 }
-// 合成音效
+// 进入游戏时预解码所有音频，之后播放零延迟
+function preloadAudio(){
+  const ctx=getCtx();if(!ctx)return;
+  Object.entries(AUDIO_SRC).forEach(([key,src])=>{
+    if(audioCache[key])return;
+    fetch(src).then(r=>r.arrayBuffer()).then(buf=>{
+      if(!ctx)return;ctx.decodeAudioData(buf.slice(0),(ab)=>{audioCache[key]=ab;},()=>{});
+    }).catch(()=>{});
+  });
+}
+// 播放已解码音频（复用缓冲，开销极小）
+function playBuf(key,vol,loop){
+  vol=vol||1;
+  const ctx=getCtx();if(!ctx)return null;
+  const buf=audioCache[key];if(!buf)return null;
+  try{
+    const s=ctx.createBufferSource();s.buffer=buf;s.loop=!!loop;
+    const g=ctx.createGain();g.gain.value=vol;
+    s.connect(g);g.connect(ctx.destination);s.start(0);
+    return s;
+  }catch(e){return null;}
+}
+// 合成音效（无需外部文件）
 function playTone(freq, dur, type, vol){
   vol=vol||0.25;
   try{
@@ -251,23 +275,18 @@ function playTone(freq, dur, type, vol){
 function playBone(){playTone(880,0.25,'sine',0.3);}
 function playGhost(){playTone(180,0.5,'sawtooth',0.2);}
 function playStar(){setTimeout(()=>playTone(1320,0.15,'sine',0.25),0);setTimeout(()=>playTone(1760,0.15,'sine',0.25),100);}
-// HTML5 Audio 外部文件音效
-function playSFX(name){
-  try{const a=new Audio(name);a.volume=0.5;a.play().catch(()=>{});}catch(e){}
-}
-function playCat1(){playSFX('cat1.mp3');}
-function playCat2(){playSFX('cat2.mp3');}
-function playDog(){playSFX('dog.mp3');}
-// BGM
-let bgmAudio=null;
+// 猫狗音效
+function playCat1(){playBuf('cat1',0.5);}
+function playCat2(){playBuf('cat2',0.5);}
+function playDog(){playBuf('dog',0.5);}
+// BGM 循环（单实例不叠加）
+let bgmNode=null;
 function startBGM(){
-  try{
-    if(bgmAudio){bgmAudio.pause();bgmAudio=null;}
-    const a=new Audio('yard.mp3');a.volume=0.4;a.loop=true;
-    a.play().catch(()=>{});bgmAudio=a;
-  }catch(e){}
+  const ctx=getCtx();if(!ctx)return;
+  if(bgmNode){try{bgmNode.stop()}catch(e){}bgmNode=null;}
+  bgmNode=playBuf('yard',0.4,true);
 }
-function stopBGM(){if(bgmAudio){bgmAudio.pause();bgmAudio=null;}}
+function stopBGM(){if(bgmNode){try{bgmNode.stop()}catch(e){}}bgmNode=null;}
 
 // ======== 场景与关卡数据 ========
 const SCENES=[
@@ -322,7 +341,8 @@ const CROSS_OFFSETS={2:0,3:-1,4:-2,5:-3};
 // ======== 场景选择（横向滑动） ========
 function showScene(){
   renderSceneScroll();ss('scene');
-  // 进入场景页面时启动BGM
+  // 进入游戏时预解码音频（利用用户手势解锁 AudioContext）
+  preloadAudio();
   startBGM();
 }
 function renderSceneScroll(){
@@ -392,6 +412,7 @@ function backToLevels(){renderLevels();ss('levels');}
 function startLevel(idx){
   currentLevel=idx;
   ss('game');loadLevel(idx);
+  preloadAudio();
   startBGM();
 }
 function loadLevel(li){
